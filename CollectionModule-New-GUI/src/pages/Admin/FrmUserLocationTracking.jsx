@@ -1,17 +1,18 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
-import apiClient from '../../services/apiClient'
-import { useNotification } from '../../context/useNotification'
-import { useLoader } from '../../context/LoaderContext'
+import { Link, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import apiClient from "../../services/apiClient";
+import { useNotification } from "../../context/useNotification";
+import { useLoader } from "../../context/LoaderContext";
+import { useAuth } from "../../context/AuthContext";
 
 // Debounce utility
 function debounce(fn, delay) {
-  let timer = null
+  let timer = null;
   return (...args) => {
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => fn(...args), delay)
-  }
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
 }
 
 const parseCoordinates = (location) => {
@@ -28,8 +29,10 @@ const parseCoordinates = (location) => {
 };
 
 function FrmUserLocationTracking() {
-  const navigate = useNavigate()
-  const { showWarning, showError, showSuccess } = useNotification()
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const loggedInUser = user?.userId;
+  const { showWarning, showError, showSuccess } = useNotification();
 
   const {
     register,
@@ -38,40 +41,39 @@ function FrmUserLocationTracking() {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      trackingDate: '',
-      userId: '',
+      trackingDate: "",
+      userId: "",
     },
-  })
+  });
 
-  const [coordinates, setCoordinates] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [mapLoading, setMapLoading] = useState(false)
+  const [coordinates, setCoordinates] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [mapLoading, setMapLoading] = useState(false);
   const { setLoader } = useLoader();
   // Search state
-  const [searchTerm, setSearchTerm] = useState('')
-  const [searchResults, setSearchResults] = useState([])
-  const [searchLoading, setSearchLoading] = useState(false)
-  const [searchError, setSearchError] = useState('')
-  const [searched , setSearched] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [searched, setSearched] = useState(false);
 
   const mapUrl = useMemo(() => {
-    if (!coordinates) return ''
-    return `https://www.google.com/maps?q=${coordinates.lat},${coordinates.lng}&z=15&output=embed`
-  }, [coordinates])
+    if (!coordinates) return "";
+    return `https://www.google.com/maps?q=${coordinates.lat},${coordinates.lng}&z=15&output=embed`;
+  }, [coordinates]);
 
   const onSubmit = async (values) => {
     setSearched(true);
-    const trimmedUserId = String(values.userId || '').trim()
-    const trackingDate = values.trackingDate
+    const trimmedUserId = String(values.userId || "").trim();
+    const trackingDate = values.trackingDate;
 
-    setLoading(true)
+    setLoading(true);
     setLoader(true);
-    setCoordinates(null)
-    setMapLoading(false)
+    setCoordinates(null);
+    setMapLoading(false);
 
     try {
-      
-      const response = await apiClient.get('/admin/getLocationTracking', {
+      const response = await apiClient.get("/admin/getLocationTracking", {
         params: {
           userId: trimmedUserId,
           cDate: trackingDate,
@@ -84,18 +86,18 @@ function FrmUserLocationTracking() {
       const parsed = parseCoordinates(locationValue);
 
       if (success && parsed) {
-        setCoordinates(parsed)
-        setMapLoading(true)
-        showSuccess('Location found')
+        setCoordinates(parsed);
+        setMapLoading(true);
+        showSuccess("Location found");
       } else if (success && apiRows.length > 0) {
-        showError('Invalid location data received')
+        showError("Invalid location data received");
       } else {
-        showWarning('No location found for given user and date')
+        showWarning("No location found for given user and date");
       }
     } catch (error) {
-      showError(error?.message || 'Failed to fetch location')
+      showError(error?.message || "Failed to fetch location");
     } finally {
-      setLoading(false)
+      setLoading(false);
       setLoader(false);
     }
   };
@@ -107,60 +109,64 @@ function FrmUserLocationTracking() {
 
   // Debounced search
   const doSearch = debounce(async (term) => {
+    if (!loggedInUser) {
+      alert("Logged In UserId is not set");
+      return;
+    }
     if (!term) {
-      setSearchResults([])
-      setSearchError('')
-      setSearchLoading(false)
-      return
+      setSearchResults([]);
+      setSearchError("");
+      setSearchLoading(false);
+      return;
     }
 
-    setSearchLoading(true)
+    setSearchLoading(true);
     // setLoader(true);
-    setSearchError('')
+    setSearchError("");
 
     try {
-      const response = await apiClient.get('/users/search-user-by-name-id', {
-        params: { search: term },
-      })
+      const response = await apiClient.get("/users/search-user-by-name-id", {
+        params: { search: term, userId: loggedInUser },
+      });
 
       if (response?.success && Array.isArray(response.data)) {
-        setSearchResults(response.data)
+        setSearchResults(response.data);
       } else {
-        setSearchResults([])
-        setSearchError('No results found')
+        setSearchResults([]);
+        setSearchError("No results found");
       }
     } catch {
-      setSearchResults([])
-      setSearchError('Search failed')
+      setSearchResults([]);
+      setSearchError("Search failed");
     } finally {
-      setSearchLoading(false)
+      setSearchLoading(false);
       // setLoader(false);
     }
-  }, 400)
+  }, 400);
 
   const handleSearchInput = (e) => {
-    const val = e.target.value
-    setSearchTerm(val)
-    doSearch(val)
-  }
+    const val = e.target.value;
+    setSearchTerm(val);
+    doSearch(val);
+  };
 
   const handleSelectUser = (user) => {
-    setSearchTerm(user.VAR_USERMST_USERFULLNAME)
-    setSearchResults([])
+    setSearchTerm(user.VAR_USERMST_USERFULLNAME);
+    setSearchResults([]);
 
     // remove "E" before setting
-    const cleanId = user.VAR_USERMST_USERID.replace(/^E/i, '')
-    setValue('userId', cleanId)
-  }
+    const cleanId = user.VAR_USERMST_USERID.replace(/^E/i, "");
+    setValue("userId", cleanId);
+  };
 
   const handleClearSearch = () => {
-  setSearchTerm('')
-  setSearchResults([])
-  setSearchError('')
-  
-  // clear userId field
-  setValue('userId', '')
-}
+    setSearchTerm("");
+    setSearchResults([]);
+    setSearchError("");
+
+    // clear userId field
+    setValue("userId", "");
+  };
   return (
     <div className="main-content page-user-location-tracking">
       <div className="page-header">
@@ -169,13 +175,14 @@ function FrmUserLocationTracking() {
 
       <div className="card mb-4">
         <div className="card-body">
-
           {/* 📅 Form */}
           <form onSubmit={handleSubmit(onSubmit)}>
             <div className="row g-3">
               <div className="col-md-4">
-                <label className="form-label">Search User <span className="text-danger">*</span></label>
-                <div className="position-relative">
+                <label className="form-label">
+                  Search User <span className="text-danger">*</span>
+                </label>
+                <div style={{position: "relative", width: "100%"}}>
                   <div className="input-group position-relative">
                     <span className="input-group-text bg-white border-end-0">
                       <i className="bi bi-search text-muted"></i>
@@ -214,8 +221,12 @@ function FrmUserLocationTracking() {
                           onClick={() => handleSelectUser(user)}
                         >
                           <div className="d-flex flex-column">
-                            <span className="fw-medium">{user.VAR_USERMST_USERFULLNAME}</span>
-                            <small className="text-muted">{user.VAR_USERMST_USERID}</small>
+                            <span className="fw-medium">
+                              {user.VAR_USERMST_USERFULLNAME}
+                            </span>
+                            <small className="text-muted">
+                              {user.VAR_USERMST_USERID}
+                            </small>
                           </div>
                           <i className="bi bi-person text-primary"></i>
                         </li>
@@ -233,9 +244,9 @@ function FrmUserLocationTracking() {
                 </label>
                 <input
                   type="date"
-                  className={`form-control ${errors.trackingDate ? 'is-invalid' : ''}`}
-                  {...register('trackingDate', {
-                    required: 'Tracking Date is required',
+                  className={`form-control ${errors.trackingDate ? "is-invalid" : ""}`}
+                  {...register("trackingDate", {
+                    required: "Tracking Date is required",
                   })}
                 />
                 {errors.trackingDate && (
@@ -250,11 +261,11 @@ function FrmUserLocationTracking() {
                 </label>
                 <input
                   type="text"
-                  className={`form-control ${errors.userId ? 'is-invalid' : ''}`}
+                  className={`form-control ${errors.userId ? "is-invalid" : ""}`}
                   placeholder="Auto-filled after selection"
                   readOnly
-                  {...register('userId', {
-                    required: 'User ID is required',
+                  {...register("userId", {
+                    required: "User ID is required",
                   })}
                 />
                 {errors.userId && (
@@ -265,8 +276,12 @@ function FrmUserLocationTracking() {
               </div>
             </div>
             <div className="text-center mt-4">
-              <button type="submit" className="btn btn-primary" disabled={loading}>
-                {loading ? 'Searching...' : 'Search'}
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading}
+              >
+                {loading ? "Searching..." : "Search"}
               </button>
             </div>
           </form>
@@ -280,22 +295,30 @@ function FrmUserLocationTracking() {
             <h5>
               {(() => {
                 // Find the selected date from the form
-                const dateInput = document.querySelector('input[name="trackingDate"]');
-                let dateStr = dateInput ? dateInput.value : '';
+                const dateInput = document.querySelector(
+                  'input[name="trackingDate"]',
+                );
+                let dateStr = dateInput ? dateInput.value : "";
                 // Fallback: try to get from react-hook-form if possible
-                if (!dateStr && typeof window !== 'undefined' && window.__REACT_DEVTOOLS_GLOBAL_HOOK__) {
+                if (
+                  !dateStr &&
+                  typeof window !== "undefined" &&
+                  window.__REACT_DEVTOOLS_GLOBAL_HOOK__
+                ) {
                   // no-op fallback
                 }
                 if (dateStr) {
                   const dateObj = new Date(dateStr);
                   if (!isNaN(dateObj)) {
-                    const day = String(dateObj.getDate()).padStart(2, '0');
-                    const month = dateObj.toLocaleString('default', { month: 'short' });
+                    const day = String(dateObj.getDate()).padStart(2, "0");
+                    const month = dateObj.toLocaleString("default", {
+                      month: "short",
+                    });
                     const year = dateObj.getFullYear();
                     return `User last location on ${day} ${month} ${year}`;
                   }
                 }
-                return 'User last location';
+                return "User last location";
               })()}
             </h5>
             <a
@@ -315,7 +338,10 @@ function FrmUserLocationTracking() {
 
             <div className="ratio ratio-16x9 position-relative">
               {mapLoading && (
-                <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75" style={{zIndex:2}}>
+                <div
+                  className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75"
+                  style={{ zIndex: 2 }}
+                >
                   <div className="spinner-border text-primary" role="status">
                     <span className="visually-hidden">Loading map...</span>
                   </div>
@@ -326,7 +352,11 @@ function FrmUserLocationTracking() {
                 title="map"
                 loading="lazy"
                 onLoad={() => setMapLoading(false)}
-                style={mapLoading ? {visibility:'hidden'} : {visibility:'visible'}}
+                style={
+                  mapLoading
+                    ? { visibility: "hidden" }
+                    : { visibility: "visible" }
+                }
               ></iframe>
             </div>
           </div>
@@ -336,4 +366,4 @@ function FrmUserLocationTracking() {
   );
 }
 
-export default FrmUserLocationTracking
+export default FrmUserLocationTracking;

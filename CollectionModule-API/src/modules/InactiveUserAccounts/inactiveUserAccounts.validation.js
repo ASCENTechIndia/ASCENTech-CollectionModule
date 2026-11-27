@@ -12,6 +12,7 @@ const inactiveUserAccountsSearchSchema = z.object({
     errorMap: () => ({ message: 'userType must be Inactive/All or 1/2' }),
   }),
   userId: z.string().trim().optional(),
+  loggedInUserId: z.string().trim().min(1, "Logged In UserdId is required"),
 });
 
 const unallocateAllAccountsSchema = z.object({}).passthrough();

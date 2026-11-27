@@ -133,7 +133,7 @@ async function deleteRuleController(req, res, next) {
 
 async function simulationPreviewController(req, res, next) {
   try {
-    const result = await simulationPreviewService();
+    const result = await simulationPreviewService(req.query.companyId);
 
     if (!result) {
       throw new AppError("Failed to fetch simulation preview", 400);

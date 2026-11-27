@@ -3,8 +3,8 @@ const {
 } = require('./Password.repo');
 
 
-async function resetPassword(userId) {
-  return resetPwd(userId);
+async function resetPassword(userId, loggedInUser) {
+  return resetPwd(userId, loggedInUser);
 }
 
 async function desigandUsertype(userId) {

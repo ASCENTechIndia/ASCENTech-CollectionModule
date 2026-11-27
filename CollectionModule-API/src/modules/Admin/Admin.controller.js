@@ -62,7 +62,15 @@ async function bucketSetterHandler(req, res, next) {
 
 async function getUsersWithPincodesHandler(req, res, next) {
   try {
-    const users = await getUsersWithPincodesService();
+    const {userId} = req.query
+    let id = "";
+    if(userId.startsWith("E")){
+      id = userId.substring(1)
+    }
+    else{
+      id = userId
+    }
+    const users = await getUsersWithPincodesService(id);
     logApiSuccess(
       req,
       200,

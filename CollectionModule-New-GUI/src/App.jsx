@@ -176,9 +176,9 @@ function App() {
         <Route path="admin/FrmImageUploadmobapp" element={<FrmImageUploadmobapp />} />
         <Route path="admin/FrmImageUploadMobApp2" element={<FrmImageUploadMobApp2 />} />
         <Route path='admin/settings' element={<Settings />} />
-        <Route path='admin/create-mapping' element={<FrmCreateMapping />} />
-        <Route path='admin/entity-mapping-console' element={<EntityMappingConsole />} />
-        <Route path='admin/fos-mapping' element={<FosMapping />} />
+        <Route path='entity-Mapping/create-mapping' element={<FrmCreateMapping />} />
+        <Route path='entity-Mapping/entity-mapping-console' element={<EntityMappingConsole />} />
+        <Route path='entity-Mapping/fos-mapping' element={<FosMapping />} />
         <Route path='admin/excel-upload' element={<FrmExcelUpload />} />
         <Route path='allocation/case-allocation' element={<CaseAllocationRules />} />
         <Route path='allocation/add-allocation-rules' element={<AddAllocationRules />} />

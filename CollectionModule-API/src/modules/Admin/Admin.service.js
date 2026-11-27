@@ -19,8 +19,8 @@ async function bucketSetterService() {
   return bucketSetter();
 }
 
-async function getUsersWithPincodesService() {
-  return fetchUsersWithPincodes();
+async function getUsersWithPincodesService(id) {
+  return fetchUsersWithPincodes(id);
 }
 
 async function unassignCasesService(selections) {

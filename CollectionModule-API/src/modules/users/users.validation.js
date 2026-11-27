@@ -181,6 +181,7 @@ const userLookupSchema = z.object({
     .trim()
     .min(1, "Search value is required")
     .max(50, "Too long input"),
+  userId: z.string().min(1, "Logged In UserId is required")
 });
 
 module.exports = {

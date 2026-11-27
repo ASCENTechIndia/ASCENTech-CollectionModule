@@ -458,7 +458,8 @@ async function updatePageAccessHandler(req, res, next) {
 
 async function searchByUserNameId(req, res, next) {
   try {
-    const row = await searchByUserNameIdService(req.query.search);
+    const payload = req.query
+    const row = await searchByUserNameIdService(payload);
 
     if (!row) {
       logApiError(req, 404, 'User not found', 'User lookup failed');

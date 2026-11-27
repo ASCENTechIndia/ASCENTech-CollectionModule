@@ -3,6 +3,7 @@ import { useState } from "react";
 import apiClient from "../../services/apiClient";
 import { useNotification } from "../../context/useNotification";
 import { useLoader } from "../../context/LoaderContext";
+import { useAuth } from "../../context/AuthContext";
 
 // Debounce utility
 function debounce(fn, delay) {
@@ -17,6 +18,8 @@ function FrmResetPassword() {
   const navigate = useNavigate();
   const { showSuccess, showError, showWarning } = useNotification();
   const { setLoader } = useLoader();
+  const { user } = useAuth();
+  const loggedInUser = user?.userId;
 
   const [userId, setUserId] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -31,6 +34,10 @@ function FrmResetPassword() {
 
   // ── Debounced search ──────────────────────────────────────────
   const doSearch = debounce(async (term) => {
+    if (!loggedInUser) {
+      alert("Logged In UserId is not set");
+      return;
+    }
     if (!term) {
       setSearchResults([]);
       setSearchError("");
@@ -41,8 +48,9 @@ function FrmResetPassword() {
     setSearchError("");
     try {
       const response = await apiClient.get("/users/search-user-by-name-id", {
-        params: { search: term },
+        params: { search: term, userId: loggedInUser },
       });
+
       if (response?.success && Array.isArray(response.data)) {
         setSearchResults(response.data);
       } else {
@@ -103,6 +111,7 @@ function FrmResetPassword() {
       setLoader(true);
       const response = await apiClient.post("/password/resetPassword", {
         userId: trimmedUserId,
+        loggedInUser: loggedInUser
       });
       const success = response?.success;
       const data = response?.data || {};
@@ -138,7 +147,7 @@ function FrmResetPassword() {
           {/* 🔍 User search input (name or ID) */}
           <div
             className="position-relative"
-            style={{ minWidth: "280px", maxWidth: "350px", width: "100%" }}
+            style={{ minWidth: "280px", maxWidth: "350px", width: "100%", position: "relative" }}
           >
             <div className="input-group position-relative">
               <span className="input-group-text bg-white border-end-0">

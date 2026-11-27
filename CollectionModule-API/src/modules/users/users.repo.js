@@ -1,9 +1,10 @@
-const oracledb = require('oracledb');
-const { executeQuery } = require('../../db/queryExecutor');
-const { executeProcedure } = require('../../db/procedureExecutor');
+const oracledb = require("oracledb");
+const { executeQuery } = require("../../db/queryExecutor");
+const { executeProcedure } = require("../../db/procedureExecutor");
+const { cleanUserId } = require("../../utils/cleanUserId");
 
 function normalizeNullable(value) {
-  if (value === null || value === undefined || value === '') {
+  if (value === null || value === undefined || value === "") {
     return null;
   }
   return value;
@@ -71,11 +72,15 @@ async function callUserInsNew(payload) {
     in_mode: payload.in_mode,
     in_compid: payload.in_compid,
     in_insby: payload.in_insby,
-    in_Requeststatus: normalizeNullable(payload.in_Requeststatus) || 'A',
+    in_Requeststatus: normalizeNullable(payload.in_Requeststatus) || "A",
     in_pincode: payload.in_pincode ?? null,
     Out_User: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 100 },
     Out_errorCode: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-    Out_ErrorMsg: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 10000 },
+    Out_ErrorMsg: {
+      dir: oracledb.BIND_OUT,
+      type: oracledb.STRING,
+      maxSize: 10000,
+    },
   };
 
   const result = await executeProcedure({ statement, binds, useTx: false });
@@ -145,7 +150,11 @@ async function callUserIns(payload) {
     in_compid: payload.in_compid,
     in_insby: payload.in_insby,
     Out_errorCode: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-    Out_ErrorMsg: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 1000 },
+    Out_ErrorMsg: {
+      dir: oracledb.BIND_OUT,
+      type: oracledb.STRING,
+      maxSize: 1000,
+    },
     Out_User: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 100 },
   };
 
@@ -173,7 +182,11 @@ async function callUserStatusUpdate(payload) {
     in_reason: normalizeNullable(payload.in_reason),
     in_insby: payload.in_insby,
     out_ErrorCode: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-    out_ErrorMsg: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 1000 },
+    out_ErrorMsg: {
+      dir: oracledb.BIND_OUT,
+      type: oracledb.STRING,
+      maxSize: 1000,
+    },
   };
 
   const result = await executeProcedure({ statement, binds, useTx: false });
@@ -202,34 +215,36 @@ async function searchUsers(filters) {
   const binds = {};
 
   if (filters.brid) {
-    sql += ' and num_usermst_brid = :brid';
+    sql += " and num_usermst_brid = :brid";
     binds.brid = Number(filters.brid);
   }
   if (filters.userId) {
-    sql += ' and var_usermst_userid = :userId';
-    binds.userId = filters.userId.startsWith('E') ? filters.userId : `E${filters.userId}`;
+    sql += " and var_usermst_userid = :userId";
+    binds.userId = filters.userId.startsWith("E")
+      ? filters.userId
+      : `E${filters.userId}`;
   }
   if (filters.empCode) {
-    sql += ' and var_usermst_empcode = :empCode';
+    sql += " and var_usermst_empcode = :empCode";
     binds.empCode = filters.empCode;
   }
   if (filters.status) {
-    sql += ' and var_usermst_status = :status';
+    sql += " and var_usermst_status = :status";
     binds.status = filters.status;
   }
   if (filters.roleId) {
-    sql += ' and num_usermst_roleid = :roleId';
+    sql += " and num_usermst_roleid = :roleId";
     binds.roleId = Number(filters.roleId);
   }
 
-  sql += ' order by var_usermst_userid';
+  sql += " order by var_usermst_userid";
 
   const result = await executeQuery(sql, binds);
   return result.rows || [];
 }
 
 async function getUserDetails(userId) {
-  const normalizedUserId = userId.startsWith('E') ? userId : `E${userId}`;
+  const normalizedUserId = userId.startsWith("E") ? userId : `E${userId}`;
 
   const detailSql = `
     select num_usermst_brid in_brid,
@@ -370,19 +385,33 @@ async function getUserFormOptions(filters = {}) {
   `;
 
   const employerBinds = {};
-  let employerWhere = '';
+  let employerWhere = "";
 
   if (filters.workingForId) {
-    employerWhere += ' and e.var_employer_workingid = :workingForId';
+    employerWhere += " and e.var_employer_workingid = :workingForId";
     employerBinds.workingForId = Number(filters.workingForId);
   }
 
   if (filters.branchId) {
-    employerWhere += ' and eb.num_empbranch_branchid = :branchId';
+    employerWhere += " and eb.num_empbranch_branchid = :branchId";
     employerBinds.branchId = Number(filters.branchId);
   }
 
-  const [workingFor, designations, collectionTeams, productCategories, companyCodes, userRoles, userDevices, idProofs, assetOwners, zones, regions, branches, employers] = await Promise.all([
+  const [
+    workingFor,
+    designations,
+    collectionTeams,
+    productCategories,
+    companyCodes,
+    userRoles,
+    userDevices,
+    idProofs,
+    assetOwners,
+    zones,
+    regions,
+    branches,
+    employers,
+  ] = await Promise.all([
     executeQuery(workingForSql),
     executeQuery(designationSql),
     executeQuery(collectionTeamSql),
@@ -393,9 +422,16 @@ async function getUserFormOptions(filters = {}) {
     executeQuery(userIdProofSql),
     executeQuery(assetOwnerSql),
     executeQuery(zoneSql),
-    filters.zoneId ? executeQuery(regionSql, { zoneId: Number(filters.zoneId) }) : Promise.resolve({ rows: [] }),
-    filters.regionId ? executeQuery(branchSql, { regionId: Number(filters.regionId) }) : Promise.resolve({ rows: [] }),
-    executeQuery(`${employerSql}${employerWhere} order by e.var_employer_name`, employerBinds),
+    filters.zoneId
+      ? executeQuery(regionSql, { zoneId: Number(filters.zoneId) })
+      : Promise.resolve({ rows: [] }),
+    filters.regionId
+      ? executeQuery(branchSql, { regionId: Number(filters.regionId) })
+      : Promise.resolve({ rows: [] }),
+    executeQuery(
+      `${employerSql}${employerWhere} order by e.var_employer_name`,
+      employerBinds,
+    ),
   ]);
 
   const options = {
@@ -420,29 +456,29 @@ async function getUserFormOptions(filters = {}) {
 
   const type = String(filters.type).toLowerCase();
   const typeMap = {
-    workingfor: 'workingFor',
-    working_for: 'workingFor',
-    working: 'workingFor',
-    designation: 'designations',
-    designations: 'designations',
-    collectionteam: 'collectionTeams',
-    collection_team: 'collectionTeams',
-    productcategory: 'productCategories',
-    product_category: 'productCategories',
-    companycode: 'companyCodes',
-    company_code: 'companyCodes',
-    userrole: 'userRoles',
-    user_role: 'userRoles',
-    userdevice: 'userDevices',
-    user_device: 'userDevices',
-    idproof: 'idProofs',
-    id_proof: 'idProofs',
-    assetowner: 'assetOwners',
-    asset_owner: 'assetOwners',
-    zone: 'zones',
-    region: 'regions',
-    branch: 'branches',
-    employer: 'employers',
+    workingfor: "workingFor",
+    working_for: "workingFor",
+    working: "workingFor",
+    designation: "designations",
+    designations: "designations",
+    collectionteam: "collectionTeams",
+    collection_team: "collectionTeams",
+    productcategory: "productCategories",
+    product_category: "productCategories",
+    companycode: "companyCodes",
+    company_code: "companyCodes",
+    userrole: "userRoles",
+    user_role: "userRoles",
+    userdevice: "userDevices",
+    user_device: "userDevices",
+    idproof: "idProofs",
+    id_proof: "idProofs",
+    assetowner: "assetOwners",
+    asset_owner: "assetOwners",
+    zone: "zones",
+    region: "regions",
+    branch: "branches",
+    employer: "employers",
   };
 
   const mappedType = typeMap[type];
@@ -450,7 +486,9 @@ async function getUserFormOptions(filters = {}) {
 }
 
 async function updateUserRole(payload) {
-  const normalizedUserId = payload.userId.startsWith('E') ? payload.userId : `E${payload.userId}`;
+  const normalizedUserId = payload.userId.startsWith("E")
+    ? payload.userId
+    : `E${payload.userId}`;
 
   const detailSql = `
     select num_usermst_brid in_brid,
@@ -477,15 +515,17 @@ async function updateUserRole(payload) {
      where var_usermst_userid = :userId
   `;
 
-  const detailResult = await executeQuery(detailSql, { userId: normalizedUserId });
+  const detailResult = await executeQuery(detailSql, {
+    userId: normalizedUserId,
+  });
   if (!detailResult.rows || detailResult.rows.length === 0) {
-    return { rowsAffected: 0, reason: 'USER_NOT_FOUND' };
+    return { rowsAffected: 0, reason: "USER_NOT_FOUND" };
   }
 
   const current = detailResult.rows[0];
   const out = await callUserIns({
     in_brid: Number(current.IN_BRID),
-    in_Requeststatus: 'A',
+    in_Requeststatus: "A",
     in_userid: String(current.IN_USERID),
     in_username: String(current.IN_USERNAME),
     in_mobno: Number(current.IN_MOBNO),
@@ -511,7 +551,7 @@ async function updateUserRole(payload) {
   });
 
   return {
-    rowsAffected: String(out.Out_errorCode) === '-100' ? 1 : 0,
+    rowsAffected: String(out.Out_errorCode) === "-100" ? 1 : 0,
     out,
   };
 }
@@ -532,12 +572,10 @@ async function branchListbyCategory(filters) {
   if (filters.userLevel === "Zone") {
     conditions.push(`${column} = :val`);
     binds.val = 10001;
-  } 
-  else if (filters.userLevel === "Branch") {
+  } else if (filters.userLevel === "Branch") {
     conditions.push(`${column} = :val`);
     binds.val = 10002;
-  } 
-  else if (filters.userLevel === "Region") {
+  } else if (filters.userLevel === "Region") {
     conditions.push(`(${column} = :val OR brcategory = 4)`);
     binds.val = 10017;
   }
@@ -568,13 +606,7 @@ async function agentDetailsbyBrid(brid) {
 }
 
 async function agentDetailsbyBridNew(payload) {
-  const {
-    brid,
-    status,
-    roleId,
-    page = 1,
-    limit = 10
-  } = payload;
+  const { brid, status, roleId, page = 1, limit = 10 } = payload;
 
   let conditions = [];
   let binds = {};
@@ -640,7 +672,7 @@ async function agentDetailsbyBridNew(payload) {
   // 🔥 STATUS COUNTS
   // =========================
   // let countSql = `
-  //   SELECT 
+  //   SELECT
   //     SUM(CASE WHEN VAR_USERMST_STATUS = 'A' THEN 1 ELSE 0 END) AS active_count,
   //     SUM(CASE WHEN VAR_USERMST_STATUS = 'I' THEN 1 ELSE 0 END) AS inactive_count
   //   FROM etech_cm.aoup_usermst_def a
@@ -659,7 +691,7 @@ async function agentDetailsbyBridNew(payload) {
   const [dataResult, totalResult, countResult] = await Promise.all([
     executeQuery(dataSql, { ...binds, offset, limit: Number(limit) }),
     executeQuery(totalSql, binds),
-    executeQuery(countSql, binds)
+    executeQuery(countSql, binds),
   ]);
 
   const totalRecords = totalResult.rows?.[0]?.TOTAL_RECORDS || 0;
@@ -674,13 +706,13 @@ async function agentDetailsbyBridNew(payload) {
       page: Number(page),
       limit: Number(limit),
       totalRecords,
-      totalPages
+      totalPages,
     },
     counts: {
       total: totalRecords,
       active,
-      inactive
-    }
+      inactive,
+    },
   };
 }
 
@@ -688,7 +720,7 @@ async function getBranchusercreation(filters) {
   let sql = "";
   const binds = {};
 
-  const isRestricted = (filters.brcategory == 5 || filters.brcategory == 6);
+  const isRestricted = filters.brcategory == 5 || filters.brcategory == 6;
 
   // 🔹 Restricted Users (Branch / 6)
   if (isRestricted) {
@@ -699,8 +731,7 @@ async function getBranchusercreation(filters) {
       ORDER BY branchname
     `;
     binds.brid = Number(filters.grdLevel);
-  } 
-  else {
+  } else {
     // 🔹 Non-restricted users (Zone / Region / Branch)
     if (filters.userLevel === "Zone") {
       sql = `
@@ -708,22 +739,19 @@ async function getBranchusercreation(filters) {
         FROM etech_cm.view_zone
         ORDER BY branchname
       `;
-    } 
-    else if (filters.userLevel === "Region") {
+    } else if (filters.userLevel === "Region") {
       sql = `
         SELECT branchname, brid
         FROM etech_cm.view_region
         ORDER BY branchname
       `;
-    } 
-    else if (filters.userLevel === "Branch") {
+    } else if (filters.userLevel === "Branch") {
       sql = `
         SELECT branchname, brid
         FROM etech_cm.view_branch
         ORDER BY branchname
       `;
-    } 
-    else {
+    } else {
       throw new Error("Invalid or missing userLevel");
     }
   }
@@ -818,8 +846,12 @@ async function callUserWebIns(payload) {
     in_insby: payload.in_insby,
 
     Out_errorCode: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-    Out_ErrorMsg: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 10000 },
-    Out_User: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 100 }
+    Out_ErrorMsg: {
+      dir: oracledb.BIND_OUT,
+      type: oracledb.STRING,
+      maxSize: 10000,
+    },
+    Out_User: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 100 },
   };
 
   const result = await executeProcedure({ statement, binds, useTx: false });
@@ -827,7 +859,7 @@ async function callUserWebIns(payload) {
 }
 
 async function findUserByUserId(userId) {
-  const normalizedUserId = userId.startsWith('E') ? userId : `E${userId}`;
+  const normalizedUserId = userId.startsWith("E") ? userId : `E${userId}`;
 
   const sql = `
     select replace(a.var_usermst_userid, 'E', '') as userid,
@@ -843,7 +875,9 @@ async function findUserByUserId(userId) {
 }
 
 function normalizeUserId(userId) {
-  return String(userId || '').startsWith('E') ? String(userId) : `E${String(userId || '')}`;
+  return String(userId || "").startsWith("E")
+    ? String(userId)
+    : `E${String(userId || "")}`;
 }
 
 async function getPageAccessByUserId(userId) {
@@ -880,7 +914,8 @@ async function getPageAccessByUserId(userId) {
      order by menuname
   `;
 
-  const sourceSystem = String(user.USERTYPE ?? user.usertype) === '1' ? 'Conneqt' : 'Bank';
+  const sourceSystem =
+    String(user.USERTYPE ?? user.usertype) === "1" ? "Conneqt" : "Bank";
 
   const [assignedResult, sourceResult] = await Promise.all([
     executeQuery(assignedSql, { userId: normalizedUserId }),
@@ -912,14 +947,14 @@ async function getPageAccessByUserId(userId) {
   return {
     userId: String(user.USERID ?? user.userid),
     userName: user.USERNAME ?? user.username,
-    userOf: sourceSystem === 'Conneqt' ? 'Conneqt' : 'Central Bank',
+    userOf: sourceSystem === "Conneqt" ? "Conneqt" : "Central Bank",
     pages: Array.from(pageMap.values()),
   };
 }
 
 async function updatePageAccessByUserId(payload) {
   const normalizedUserId = normalizeUserId(payload.userId);
-  const menuIds = (payload.menuIds || []).map((x) => String(x)).join(',');
+  const menuIds = (payload.menuIds || []).map((x) => String(x)).join(",");
 
   const statement = `
     BEGIN
@@ -935,43 +970,91 @@ async function updatePageAccessByUserId(payload) {
   const binds = {
     p_menuids: menuIds,
     p_userid: normalizedUserId,
-    out_ErrorCode: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 100 },
-    out_ErrorMsg: { dir: oracledb.BIND_OUT, type: oracledb.STRING, maxSize: 1000 },
+    out_ErrorCode: {
+      dir: oracledb.BIND_OUT,
+      type: oracledb.STRING,
+      maxSize: 100,
+    },
+    out_ErrorMsg: {
+      dir: oracledb.BIND_OUT,
+      type: oracledb.STRING,
+      maxSize: 1000,
+    },
   };
 
   const result = await executeProcedure({ statement, binds, useTx: false });
   return result.outBinds;
 }
 
-async function findUserByNameId(input) {
+async function findUserByNameId(payload) {
   try {
-    let sql = `
-      SELECT 
-        VAR_USERMST_USERID,
-        VAR_USERMST_USERFULLNAME
-      FROM etech_cm.aoup_usermst_def
-      WHERE 
-    `;
+    // old code
+    // let sql = `
+    //   SELECT
+    //     VAR_USERMST_USERID,
+    //     VAR_USERMST_USERFULLNAME
+    //   FROM etech_cm.aoup_usermst_def
+    //   WHERE
+    // `;
 
-    let params = {};
+    // let params = {};
 
-    // 👉 Check if input is numeric / ID type
-    if (/^E?\d+$/.test(input)) {
-      // ID search (LIKE)
-      const cleanId = input.replace(/^E/i, ""); // remove E if exists
+    // // 👉 Check if input is numeric / ID type
+    // if (/^E?\d+$/.test(input)) {
+    //   // ID search (LIKE)
+    //   const cleanId = input.replace(/^E/i, ""); // remove E if exists
 
-      sql += ` REPLACE(VAR_USERMST_USERID, 'E', '') LIKE '%' || :userId || '%' `;
-      params.userId = cleanId;
+    //   sql += ` REPLACE(VAR_USERMST_USERID, 'E', '') LIKE '%' || :userId || '%' `;
+    //   params.userId = cleanId;
 
-    } else {
-      // Name search (LIKE)
-      sql += ` LOWER(VAR_USERMST_USERFULLNAME) LIKE LOWER('%' || :userName || '%') `;
-      params.userName = input;
-    }
+    // } else {
+    //   // Name search (LIKE)
+    //   sql += ` LOWER(VAR_USERMST_USERFULLNAME) LIKE LOWER('%' || :userName || '%') `;
+    //   params.userName = input;
+    // }
 
-    const result = await executeQuery(sql, params);
+    // const result = await executeQuery(sql, params);
+    // return result.rows || [];
+
+    // const userId = "10159";
+    const userId = cleanUserId(payload.userId);
+    const input = payload.search
+
+    let sql = `WITH COMPANY_FOS AS
+      (
+          SELECT DISTINCT
+            M.NUM_FOS_ID AS FOS_USERID
+      
+          FROM etech_cm.AOUP_COMPANY_AGENCY_MAP CAM
+      
+          INNER JOIN etech_cm.AOUP_AGENCY_FOS_MAP M
+              ON M.NUM_AGENCY_ID = CAM.NUM_TO_ENTITYID
+            AND M.VAR_STATUS = 'ACTIVE'
+      
+          WHERE CAM.NUM_FROM_ENTITYID = :userId
+            AND CAM.VAR_STATUS = 'ACTIVE'
+      )
+      
+      SELECT
+          U.VAR_USERMST_USERID,
+          U.VAR_USERMST_USERFULLNAME
+      
+      FROM ETECH_CM.AOUP_USERMST_DEF U
+      
+      INNER JOIN COMPANY_FOS CF
+          ON CF.FOS_USERID = U.VAR_USERMST_USERID
+      
+      WHERE
+      (
+          U.VAR_USERMST_USERID LIKE '%' || :input || '%'
+          OR
+          U.VAR_USERMST_USERFULLNAME LIKE '%' || :input || '%'
+      )
+      
+      ORDER BY U.VAR_USERMST_USERFULLNAME`;
+
+    const result = await executeQuery(sql, { input, userId });
     return result.rows || [];
-
   } catch (error) {
     console.error("Error in findUser:", error);
     throw error;
@@ -985,10 +1068,16 @@ module.exports = {
   searchUsers,
   getUserDetails,
   getUserFormOptions,
-  updateUserRole, branchListbyCategory, agentDetailsbyBrid, getBranchusercreation, getRoles,
-  getUserDevice, callUserWebIns , findUserByUserId,
+  updateUserRole,
+  branchListbyCategory,
+  agentDetailsbyBrid,
+  getBranchusercreation,
+  getRoles,
+  getUserDevice,
+  callUserWebIns,
+  findUserByUserId,
   getPageAccessByUserId,
   updatePageAccessByUserId,
   agentDetailsbyBridNew,
-  findUserByNameId
+  findUserByNameId,
 };

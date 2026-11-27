@@ -5,6 +5,7 @@ import apiClient from "../../services/apiClient";
 import { useNotification } from "../../context/useNotification";
 import DataTable from "../../components/Datatable";
 import { useLoader } from "../../context/LoaderContext";
+import { useAuth } from "../../context/AuthContext";
 
 const MilestoneDate = ({ date }) => {
   if (!date) return null;
@@ -58,6 +59,9 @@ const formatDateForApi = (value) => {
 };
 
 function FrmInactiveUserPincodeHistory() {
+  const { user } = useAuth();
+  const loggedInUser = user?.userId;
+
   const navigate = useNavigate();
   const { setLoader } = useLoader();
   const { showError, showSuccess, showWarning } = useNotification();
@@ -145,6 +149,10 @@ function FrmInactiveUserPincodeHistory() {
   }, []);
 
   const doSearch = debounce(async (term) => {
+    if (!loggedInUser) {
+      alert("Logged In UserId is not set");
+      return;
+    }
     if (!term) {
       setSearchResults([]);
       setSearchError("");
@@ -155,7 +163,7 @@ function FrmInactiveUserPincodeHistory() {
     setSearchError("");
     try {
       const response = await apiClient.get("/users/search-user-by-name-id", {
-        params: { search: term },
+        params: { search: term, userId: loggedInUser },
       });
       if (response?.success && Array.isArray(response.data)) {
         setSearchResults(response.data);
@@ -353,7 +361,7 @@ function FrmInactiveUserPincodeHistory() {
             <div className="row g-3 mt-2">
               <div className="col-md-6">
                 <label className="form-label">Search name or userId</label>
-                <div style={{ width: "100%" }}>
+                <div style={{ width: "100%", position: "relative" }}>
                   <div className="input-group position-relative">
                     <span className="input-group-text bg-white border-end-0">
                       <i className="bi bi-search text-muted"></i>

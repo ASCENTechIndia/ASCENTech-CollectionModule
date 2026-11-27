@@ -14,8 +14,8 @@ function requestMeta(req) {
 
 async function resetPwdHandler(req, res, next) {
   try {
-    const { userId } = req.body;
-    const result = await resetPassword(userId);
+    const { userId, loggedInUser } = req.body;
+    const result = await resetPassword(userId, loggedInUser);
 
     logApiSuccess(req, 200, {}, "Password Reset Done");
 

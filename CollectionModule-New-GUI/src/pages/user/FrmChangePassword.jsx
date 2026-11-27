@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
@@ -18,6 +17,7 @@ function debounce(fn, delay) {
 function FrmChangePassword() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const loggedInUser = user?.userId;
   const { showSuccess, showError } = useNotification();
   const { setLoader } = useLoader();
 
@@ -32,55 +32,59 @@ function FrmChangePassword() {
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState("");
-    // User search debounced API
-    const doSearch = debounce(async (term) => {
-      if (!term) {
-        setSearchResults([]);
-        setSearchError("");
-        setSearchLoading(false);
-        return;
-      }
-      setSearchLoading(true);
-      setSearchError("");
-      try {
-        const response = await apiClient.get("/users/search-user-by-name-id", {
-          params: { search: term },
-        });
-        if (response?.success && Array.isArray(response.data)) {
-          setSearchResults(response.data);
-        } else {
-          setSearchResults([]);
-          setSearchError("No results found");
-        }
-      } catch {
-        setSearchResults([]);
-        setSearchError("Search failed");
-      } finally {
-        setSearchLoading(false);
-      }
-    }, 400);
-
-    const handleSearchInput = (e) => {
-      const val = e.target.value;
-      setSearchTerm(val);
-      doSearch(val);
-    };
-
-    const handleSelectUser = (selectedUser) => {
-      setSearchTerm(selectedUser.VAR_USERMST_USERFULLNAME);
-      setSearchResults([]);
-      // Remove leading "E" if present
-      const cleanId = String(selectedUser.VAR_USERMST_USERID).replace(/^E/i, "");
-      setUsername(cleanId);
-      setSearchError("");
-    };
-
-    const handleClearSearch = () => {
-      setSearchTerm("");
+  // User search debounced API
+  const doSearch = debounce(async (term) => {
+    if (!loggedInUser) {
+      alert("Logged In user Id is not set");
+      return;
+    }
+    if (!term) {
       setSearchResults([]);
       setSearchError("");
-      setUsername("");
-    };
+      setSearchLoading(false);
+      return;
+    }
+    setSearchLoading(true);
+    setSearchError("");
+    try {
+      const response = await apiClient.get("/users/search-user-by-name-id", {
+        params: { search: term, userId: loggedInUser },
+      });
+      if (response?.success && Array.isArray(response.data)) {
+        setSearchResults(response.data);
+      } else {
+        setSearchResults([]);
+        setSearchError("No results found");
+      }
+    } catch {
+      setSearchResults([]);
+      setSearchError("Search failed");
+    } finally {
+      setSearchLoading(false);
+    }
+  }, 400);
+
+  const handleSearchInput = (e) => {
+    const val = e.target.value;
+    setSearchTerm(val);
+    doSearch(val);
+  };
+
+  const handleSelectUser = (selectedUser) => {
+    setSearchTerm(selectedUser.VAR_USERMST_USERFULLNAME);
+    setSearchResults([]);
+    // Remove leading "E" if present
+    const cleanId = String(selectedUser.VAR_USERMST_USERID).replace(/^E/i, "");
+    setUsername(cleanId);
+    setSearchError("");
+  };
+
+  const handleClearSearch = () => {
+    setSearchTerm("");
+    setSearchResults([]);
+    setSearchError("");
+    setUsername("");
+  };
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -89,39 +93,42 @@ function FrmChangePassword() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
-    if (!userId) return;
+  const fetchUserInfo = async () => {
+    if (!userId) {
+      alert("Logged In User id is not set");
+      return;
+    }
+    setUserInfoLoading(true);
+    try {
+      setLoader(true);
+      const res = await apiClient.get("/password/desgidandusertype", {
+        params: { userId },
+      });
 
-    const fetchUserInfo = async () => {
-      setUserInfoLoading(true);
-      try {
-        setLoader(true);
-        const res = await apiClient.get("/password/desgidandusertype", {
-          params: { userId },
-        });
+      const rows = Array.isArray(res?.data) ? res.data : [];
+      const first = rows[0] || {};
+      const desgId = Number(first.NUM_USERMST_DESGID);
+      const userType = Number(first.NUM_USERMST_USERTYPE);
 
-        const rows = Array.isArray(res?.data) ? res.data : [];
-        const first = rows[0] || {};
-        const desgId = Number(first.NUM_USERMST_DESGID);
-        const userType = Number(first.NUM_USERMST_USERTYPE);
-
-        if (desgId === 1 && userType === 3) {
-          setUsernameDisabled(false);
-          setUsername("");
-        } else {
-          setUsername(String(userId));
-          setUsernameDisabled(true);
-        }
-      } catch (apiError) {
-        showError(apiError?.message || "Failed to fetch user info");
-      } finally {
-        setUserInfoLoading(false);
-        setLoader(false);
+      if (desgId === 1 && userType === 3) {
+        setUsernameDisabled(false);
+        setUsername("");
+      } else {
+        setUsername(String(userId));
+        setUsernameDisabled(true);
       }
-    };
-
-    fetchUserInfo();
-  }, [userId, showError]);
+    } catch (apiError) {
+      showError(apiError?.message || "Failed to fetch user info");
+    } finally {
+      setUserInfoLoading(false);
+      setLoader(false);
+    }
+  };
+  useEffect(() => {
+    if (userId) {
+      fetchUserInfo();
+    }
+  }, [userId]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -189,12 +196,18 @@ function FrmChangePassword() {
         <div className="card-body">
           <form onSubmit={handleSubmit}>
             <div className="row g-3">
-
               <div className="col-md-6">
                 <label htmlFor="username" className="form-label">
                   User Name <span className="text-danger">*</span>
                 </label>
-                <div className="position-relative" style={{ minWidth: "280px", width: "100%" }}>
+                <div
+                  className="position-relative"
+                  style={{
+                    minWidth: "280px",
+                    width: "100%",
+                    position: "relative",
+                  }}
+                >
                   <div className="input-group position-relative">
                     <span className="input-group-text bg-white border-end-0">
                       <i className="bi bi-search text-muted"></i>
@@ -205,7 +218,11 @@ function FrmChangePassword() {
                       className={`form-control border-start-0 pe-5 ${submitted && (!username.trim() || !userIdPattern.test(username.trim())) ? "is-invalid" : ""}`}
                       value={searchTerm}
                       onChange={handleSearchInput}
-                      placeholder={userInfoLoading ? "Loading..." : "Type name or user ID..."}
+                      placeholder={
+                        userInfoLoading
+                          ? "Loading..."
+                          : "Type name or user ID..."
+                      }
                       autoComplete="off"
                       disabled={usernameDisabled}
                     />
@@ -255,11 +272,7 @@ function FrmChangePassword() {
                   )}
                 </div>
                 {/* Hidden input for form submission */}
-                <input
-                  type="hidden"
-                  value={username}
-                  readOnly
-                />
+                <input type="hidden" value={username} readOnly />
                 {submitted && !username.trim() && (
                   <div className="invalid-feedback">User ID is required.</div>
                 )}

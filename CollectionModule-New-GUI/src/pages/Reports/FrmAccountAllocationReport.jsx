@@ -258,6 +258,7 @@ const columns = [
 function FrmAccountAllocationReport() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const loggedInUser = user?.userId;
   const { setLoader } = useLoader();
   const { showError, showSuccess, showWarning } = useNotification();
 
@@ -352,6 +353,10 @@ function FrmAccountAllocationReport() {
 
   // User search
   const doSearch = debounce(async (term) => {
+    if (!loggedInUser) {
+      alert("Logged In UserId is not set");
+      return;
+    }
     if (!term) {
       setSearchResults([]);
       setSearchError("");
@@ -362,7 +367,7 @@ function FrmAccountAllocationReport() {
     setSearchError("");
     try {
       const response = await apiClient.get("/users/search-user-by-name-id", {
-        params: { search: term },
+        params: { search: term, userId: loggedInUser },
       });
       if (response?.success && Array.isArray(response.data)) {
         setSearchResults(response.data);
@@ -473,7 +478,7 @@ function FrmAccountAllocationReport() {
             <div className="row g-3">
               <div className="col-md-4">
                 <label className="form-label">Search name or userId</label>
-                <div className="position-relative" style={{ width: "100%" }}>
+                <div className="position-relative" style={{ width: "100%", position: "relative" }}>
                   <div className="input-group position-relative">
                     <span className="input-group-text bg-white border-end-0">
                       <i className="bi bi-search text-muted"></i>

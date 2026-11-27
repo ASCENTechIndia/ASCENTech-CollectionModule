@@ -4,11 +4,15 @@ import apiClient from "../../services/apiClient";
 import { useNotification } from "../../context/useNotification";
 import { useConfirm } from "../../context/ConfirmModalContext";
 import { useLoader } from "../../context/LoaderContext";
+import { useAuth } from "../../context/AuthContext";
 
 export default function UnAssignedPincode() {
   const { showSuccess, showError } = useNotification();
   const confirm = useConfirm();
   const { setLoader } = useLoader();
+  const { user } = useAuth();
+  console.log("user ::", user);
+  const userId = user?.userId;
 
   // Data states
   const [users, setUsers] = useState([]);
@@ -21,10 +25,16 @@ export default function UnAssignedPincode() {
   const [selectedUserId, setSelectedUserId] = useState(null);
 
   const fetchUsers = async () => {
+    if (!userId) {
+      alert("User Id is missing");
+      return;
+    }
     try {
       setLoader(true);
       setLoading(true);
-      const response = await apiClient.get("/admin/unassign-cases/users");
+      const response = await apiClient.get(
+        `/admin/unassign-cases/users?${userId}`,
+      );
       if (response?.success && Array.isArray(response.data)) {
         const usersData = response.data;
         setUsers(usersData);
@@ -53,7 +63,7 @@ export default function UnAssignedPincode() {
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+  }, [userId]);
 
   const filteredUsers = useMemo(() => {
     if (!searchTerm.trim()) return users;

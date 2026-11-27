@@ -103,7 +103,8 @@ async function uploadContractCBIService(buffer, userName, sheetIndex = 0) {
 
         in_pincode:                   row['Pincode'] || '',
         in_paidstatus:                row['Paid Status'] || '',
-        in_collected_amt:             row['Collected Amount'] || ''
+        in_collected_amt:             row['Collected Amount'] || '',
+        IN_COMPANY_ID:                row['Company Id'] || ''
       };
 
       // Call Oracle procedure for this row

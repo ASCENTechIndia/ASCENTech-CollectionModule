@@ -101,6 +101,7 @@ async function uploadContractCBIRepo(payload) {
         :in_pincode,
         :in_paidstatus,
         :in_collected_amt,
+        :IN_COMPANY_ID,
         :OUT_ERRCODE,
         :OUT_ERRTEXT
       );
@@ -150,7 +151,7 @@ async function uploadContractCBIRepo(payload) {
     in_pincode:                   normalizeNullable(payload.in_pincode),
     in_paidstatus:                normalizeNullable(payload.in_paidstatus),
     in_collected_amt:             normalizeNullable(payload.in_collected_amt),
-
+    
     // ── NUMBER IN parameters ────────────────────────────────────
     // safeNumber वापरतो — parseFloat('') = NaN → null केला तर Oracle error टळतो
     in_loansanctionedamount:       safeNumber(payload.in_loansanctionedamount),
@@ -159,6 +160,7 @@ async function uploadContractCBIRepo(payload) {
     in_chargepenalinterestoverdue: safeNumber(payload.in_chargepenalinterestoverdue),
     in_totaloverdueamount:         safeNumber(payload.in_totaloverdueamount),
     in_emiamount:                  safeNumber(payload.in_emiamount),
+    IN_COMPANY_ID:                 safeNumber(payload.IN_COMPANY_ID),
 
     // ── DATE IN parameters ──────────────────────────────────────
     // safeDate वापरतो — new Date('invalid') = Invalid Date → null केला तर Oracle error टळतो

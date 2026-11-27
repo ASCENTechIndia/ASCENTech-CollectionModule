@@ -6,6 +6,7 @@ import apiClient from "../../services/apiClient";
 import { useNotification } from "../../context/useNotification";
 import DataTable from "../../components/Datatable";
 import { useLoader } from "../../context/LoaderContext";
+import { useAuth } from "../../context/AuthContext";
 
 // Debounce utility
 function debounce(fn, delay) {
@@ -31,6 +32,8 @@ function FrmLastLoginHistory() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const { setLoader } = useLoader();
+  const { user } = useAuth();
+  const loggedInUser = user?.userId;
 
   // 🔍 Search state for user name/id
   const [searchTerm, setSearchTerm] = useState("");
@@ -118,7 +121,7 @@ function FrmLastLoginHistory() {
     setSearchError("");
     try {
       const response = await apiClient.get("/users/search-user-by-name-id", {
-        params: { search: term },
+        params: { search: term, userId: loggedInUser },
       });
       if (response?.success && Array.isArray(response.data)) {
         setSearchResults(response.data);
@@ -222,6 +225,7 @@ function FrmLastLoginHistory() {
                   className="position-relative"
                   style={{
                     width: "100%",
+                    position: "relative"
                   }}
                 >
                   <div className="input-group position-relative">

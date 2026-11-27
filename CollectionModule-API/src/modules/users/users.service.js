@@ -183,8 +183,8 @@ async function updatePageAccess(payload) {
   return updatePageAccessByUserId(payload);
 }
 
-async function searchByUserNameIdService(search) {
-  return findUserByNameId(search);
+async function searchByUserNameIdService(payload) {
+  return findUserByNameId(payload);
 }
 
 module.exports = {

@@ -116,9 +116,9 @@ async function deleteRuleService(ruleId) {
   }
 }
 
-async function simulationPreviewService() {
+async function simulationPreviewService(companyId) {
   try {
-    const result = await simulationPreviewRepo();
+    const result = await simulationPreviewRepo(companyId);
 
     if (!result) {
       throw new AppError("Failed to fetch simulation preview", 400);

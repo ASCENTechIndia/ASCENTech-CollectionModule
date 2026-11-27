@@ -1,32 +1,35 @@
 const oracledb = require("oracledb");
 const { executeProcedure } = require("../../db/procedureExecutor");
-const { executeQuery } = require('../../db/queryExecutor');
+const { executeQuery } = require("../../db/queryExecutor");
+const { cleanUserId } = require("../../utils/cleanUserId");
 
 async function insertRepo(payload) {
   const statement = `
-  BEGIN
-    atbss_cm.aoup_allocation_rules_manager (
-      :P_ACTION,
-      :P_NUM_RULE_ID,
-      :P_VAR_RULE_NAME,
-      :P_VAR_PRIORITY,
-      :P_VAR_STATUS,
-      :P_NUM_MIN_DEBT_AMOUNT,
-      :P_NUM_MAX_DEBT_AMOUNT,
-      :P_NUM_MIN_DEBT_AGE_DAYS,
-      :P_NUM_MAX_DEBT_AGE_DAYS,
-      :P_VAR_ACCOUNT_TYPE,
-      :P_VAR_REGION,
-      :P_NUM_MIN_COLLECTOR_SUCCESS_RATE,
-      :P_NUM_MIN_COLLECTOR_EXPERIENCE,
-      :P_NUM_ASSIGNED_TO,
-      :P_VAR_USER,
-      :OUT_CURSOR,
-      :OUT_ERRORCODE,
-      :OUT_ERRORMSG
-    );
-  END;
-`;
+      BEGIN
+        atbss_cm.aoup_allocation_rules_manager (
+          :P_ACTION,
+          :P_NUM_RULE_ID,
+          :P_VAR_RULE_NAME,
+          :P_VAR_PRIORITY,
+          :P_VAR_STATUS,
+          :P_NUM_MIN_DEBT_AMOUNT,
+          :P_NUM_MAX_DEBT_AMOUNT,
+          :P_NUM_MIN_DEBT_AGE_DAYS,
+          :P_NUM_MAX_DEBT_AGE_DAYS,
+          :P_VAR_ACCOUNT_TYPE,
+          :P_VAR_REGION,
+          :P_NUM_MIN_COLLECTOR_SUCCESS_RATE,
+          :P_NUM_MIN_COLLECTOR_EXPERIENCE,
+          :P_NUM_ASSIGNED_TO,
+          :P_VAR_USER,
+          :OUT_CURSOR,
+          :OUT_ERRORCODE,
+          :OUT_ERRORMSG,
+          :P_NUM_COMPANY_ID
+        );
+      END;
+    `;
+  const companyId = cleanUserId(payload.user);
   const binds = {
     P_ACTION: payload.action,
     P_NUM_RULE_ID: Number(payload.ruleId),
@@ -54,10 +57,16 @@ async function insertRepo(payload) {
       type: oracledb.STRING,
       maxSize: 4000,
     },
+    P_NUM_COMPANY_ID: companyId,
   };
 
-  const result = await executeProcedure({ statement, binds, useTx: false, dbName: "db3" });
-  console.log("result :", result)
+  const result = await executeProcedure({
+    statement,
+    binds,
+    useTx: false,
+    dbName: "db3",
+  });
+
   return result;
 }
 
@@ -82,10 +91,12 @@ async function updateRepo(payload) {
         :P_VAR_USER,
         :OUT_CURSOR,
         :OUT_ERRORCODE,
-        :OUT_ERRORMSG
+        :OUT_ERRORMSG,
+        :P_NUM_COMPANY_ID
       );
     END;
   `;
+  const companyId = cleanUserId(payload.user);
 
   const binds = {
     // UPDATE action
@@ -107,16 +118,14 @@ async function updateRepo(payload) {
     P_VAR_ACCOUNT_TYPE: payload.accountType,
     P_VAR_REGION: payload.region,
 
-    P_NUM_MIN_COLLECTOR_SUCCESS_RATE:
-      payload.minCollectorSuccessRate,
+    P_NUM_MIN_COLLECTOR_SUCCESS_RATE: payload.minCollectorSuccessRate,
 
-    P_NUM_MIN_COLLECTOR_EXPERIENCE:
-      payload.minCollectorExperience,
+    P_NUM_MIN_COLLECTOR_EXPERIENCE: payload.minCollectorExperience,
 
     P_NUM_ASSIGNED_TO: payload.assignedTo,
 
     P_VAR_USER: payload.user,
-
+    
     OUT_CURSOR: {
       dir: oracledb.BIND_OUT,
       type: oracledb.CURSOR,
@@ -126,12 +135,13 @@ async function updateRepo(payload) {
       dir: oracledb.BIND_OUT,
       type: oracledb.NUMBER,
     },
-
+    
     OUT_ERRORMSG: {
       dir: oracledb.BIND_OUT,
       type: oracledb.STRING,
       maxSize: 4000,
     },
+    P_NUM_COMPANY_ID: companyId,
   };
 
   const result = await executeProcedure({
@@ -140,8 +150,6 @@ async function updateRepo(payload) {
     useTx: false,
     dbName: "db3",
   });
-
-  console.log("Update result:", result);
 
   return result;
 }
@@ -369,16 +377,17 @@ async function deleteRuleRepo(ruleId) {
   return result;
 }
 
-async function simulationPreviewRepo() {
+async function simulationPreviewRepo(companyId) {
+  const id = cleanUserId(companyId)
   const sql = `
     SELECT
       NUM_RULE_ID,
       VAR_RULE_NAME,
       MATCHING_COUNT
-    FROM ATBSS_CM.vw_aoup_rule_matching_count_priority_wise
+    FROM ATBSS_CM.VW_AOUP_RULE_MATCHING_COUNT_PRIORITY_WISE  where NUM_COMPANY_ID=:id
   `;
 
-  const result = await executeQuery(sql, {}, { dbName: "db3" });
+  const result = await executeQuery(sql, {id}, { dbName: "db3" });
 
   return result.rows || [];
 }
@@ -419,15 +428,10 @@ async function assignRuleUserWithHistoryPrioritywiseRepo(ruleId) {
     dbName: "db3",
   });
 
-  console.log(
-    "Assign Rule User Prioritywise result:",
-    result
-  );
+  console.log("Assign Rule User Prioritywise result:", result);
 
   return result;
 }
-
-
 
 module.exports = {
   insertRepo,
@@ -436,5 +440,5 @@ module.exports = {
   getRuleRepo,
   deleteRuleRepo,
   simulationPreviewRepo,
-  assignRuleUserWithHistoryPrioritywiseRepo
+  assignRuleUserWithHistoryPrioritywiseRepo,
 };

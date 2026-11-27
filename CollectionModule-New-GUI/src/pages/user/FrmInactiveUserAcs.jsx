@@ -35,6 +35,7 @@ const formatDateForApi = (value) => {
 
 function FrmInactiveUserAcs() {
   const { user } = useAuth();
+  const loggedInUserId = user?.userId;
   const confirm = useConfirm();
   const navigate = useNavigate();
   const { setLoader } = useLoader();
@@ -157,6 +158,10 @@ function FrmInactiveUserAcs() {
   }
 
   const handleSearch = async (event) => {
+    if (!loggedInUserId) {
+      alert("UserId is not set");
+      return;
+    }
     event.preventDefault();
     setError("");
     setSearched(true);
@@ -172,7 +177,7 @@ function FrmInactiveUserAcs() {
     const trimmedUserId = userId.trim();
     const userType = userDropdownId;
 
-    let url = `/inactive-user-accounts/search?startDate=${startDateFormatted}&endDate=${endDateFormatted}&userType=${userType}`;
+    let url = `/inactive-user-accounts/search?startDate=${startDateFormatted}&endDate=${endDateFormatted}&userType=${userType}&loggedInUserId=${loggedInUserId}`;
     if (trimmedUserId) url += `&userId=${trimmedUserId}`;
 
     setLoading(true);

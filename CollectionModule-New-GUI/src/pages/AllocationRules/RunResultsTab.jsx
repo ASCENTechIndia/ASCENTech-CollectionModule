@@ -4,6 +4,7 @@ import { useNotification } from "../../context/NotificationContext";
 import { useLoader } from "../../context/LoaderContext";
 import { useConfirm } from "../../context/ConfirmModalContext";
 import apiClient from "../../services/apiClient";
+import { useAuth } from "../../context/AuthContext";
 
 const scopeOptions = [
   { label: "All unallocated cases", value: "all" },
@@ -19,6 +20,8 @@ const ruleSetOptions = [
 const RunResultsTab = () => {
   const { showError, showSuccess, showWarning } = useNotification();
   const { setLoader } = useLoader();
+  const {user} = useAuth()
+  const userId = user?.userId
   const confirm = useConfirm();
 
   const [preview, setPreview] = useState([]);
@@ -84,7 +87,7 @@ const RunResultsTab = () => {
       setLoader(true);
 
       const res = await apiClient.get(
-        "/allocation/allocation-rules/simulation-preview"
+        `/allocation/allocation-rules/simulation-preview?companyId=${userId}`
       );
 
       if (res?.success && res?.data?.length > 0) {

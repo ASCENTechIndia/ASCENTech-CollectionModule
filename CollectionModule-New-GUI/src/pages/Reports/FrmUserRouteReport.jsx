@@ -53,6 +53,8 @@ const getRouteUrl = (coordinates) => {
 function FrmUserRouteReport() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const loggedInUser = user?.userId;
+
   const { setLoader } = useLoader();
 
   const { showError, showSuccess, showWarning } = useNotification();
@@ -240,6 +242,10 @@ function FrmUserRouteReport() {
 
   // Debounced user search
   const doSearch = debounce(async (term) => {
+    if (!loggedInUser) {
+      alert("Logged In UserId is not set");
+      return;
+    }
     if (!term) {
       setSearchResults([]);
       setSearchError("");
@@ -250,9 +256,11 @@ function FrmUserRouteReport() {
     setSearchError("");
     try {
       const response = await apiClient.get("/users/search-user-by-name-id", {
-        params: { search: term },
+        params: { search: term, userId: loggedInUser },
       });
+      
       if (response?.success && Array.isArray(response.data)) {
+        console.log("res ::", response)
         setSearchResults(response.data);
       } else {
         setSearchResults([]);
@@ -371,6 +379,7 @@ function FrmUserRouteReport() {
                 <div
                   style={{
                     width: "100%",
+                    position: "relative"
                   }}
                 >
                   <div className="input-group position-relative">
